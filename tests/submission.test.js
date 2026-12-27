@@ -138,8 +138,7 @@ describe("CSC418 Assignment Submission Portal", () => {
     const tableBody = document.getElementById("submissionTableBody");
     const statusMessage = document.getElementById("statusMessage");
 
-    // INTENTIONAL DEFECT (Task 6) - revert 2 back to 1 in Step 3
-    expect(saved).toHaveLength(2);
+    expect(saved).toHaveLength(1);
     expect(saved[0].registrationNumber).toBe("FA23-BSE-039");
     expect(saved[0].submissionUrl).toBe(
       "https://github.com/MuhammadAtifKamran/CSC418-Assignment-Submission-Portal"
