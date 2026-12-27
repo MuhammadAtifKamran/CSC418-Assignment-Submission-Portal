@@ -1,0 +1,8 @@
+node_modules
+.git
+.github
+artifacts
+data/*
+!data/.gitkeep
+test-report.json
+received_reports

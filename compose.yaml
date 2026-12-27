@@ -1,0 +1,30 @@
+services:
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fa23-bse-039-portal:latest
+    container_name: fa23-bse-039-portal
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+    volumes:
+      - fa23-bse-039-portal-data:/data
+    restart: unless-stopped
+
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fa23-bse-039-portal:latest
+    command: ["npm", "test"]
+    profiles:
+      - test
+
+volumes:
+  fa23-bse-039-portal-data:
+    external: true
+
+    
