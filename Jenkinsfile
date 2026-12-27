@@ -3,7 +3,6 @@ pipeline {
 
   environment {
     IMAGE_NAME = 'fa23-bse-039-portal'
-    APP_TAG    = "build-${env.BUILD_NUMBER}"
   }
 
   stages {
@@ -52,6 +51,32 @@ pipeline {
     stage('Test with Compose') {
       steps {
         sh 'docker compose run --rm test'
+      }
+    }
+
+    stage('Push to Docker Hub') {
+      steps {
+        withCredentials([usernamePassword(
+          credentialsId: 'dockerhub-creds',
+          usernameVariable: 'DOCKER_USER',
+          passwordVariable: 'DOCKER_PASS'
+        )]) {
+          sh '''
+            set +x
+            echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+            set +e
+            docker tag "$FULL_TAG" "$DOCKER_USER/$IMAGE_NAME:$GIT_SHORT_SHA" \
+              && docker tag "$FULL_TAG" "$DOCKER_USER/$IMAGE_NAME:latest" \
+              && docker push "$DOCKER_USER/$IMAGE_NAME:$GIT_SHORT_SHA" \
+              && docker push "$DOCKER_USER/$IMAGE_NAME:latest"
+            PUSH_EXIT=$?
+            docker logout >/dev/null 2>&1 || true
+            if [ "$PUSH_EXIT" -eq 0 ]; then
+              echo "Pushed image: https://hub.docker.com/r/${DOCKER_USER}/${IMAGE_NAME} (tag: ${GIT_SHORT_SHA})"
+            fi
+            exit "$PUSH_EXIT"
+          '''
+        }
       }
     }
 
