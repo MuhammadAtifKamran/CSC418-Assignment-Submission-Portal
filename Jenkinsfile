@@ -28,12 +28,18 @@ pipeline {
       steps {
         sh """
           rm -rf test-results && mkdir -p test-results
-          docker run --rm \
-            -v "\$(pwd)/test-results:/app/test-results" \
+          docker rm -f test-runner-${env.BUILD_NUMBER} || true
+          set +e
+          docker run --name test-runner-${env.BUILD_NUMBER} \
             -e JEST_JUNIT_OUTPUT_DIR=/app/test-results \
             -e JEST_JUNIT_OUTPUT_NAME=junit-docker.xml \
             ${env.FULL_TAG} \
             npx jest --runInBand --reporters=default --reporters=jest-junit
+          TEST_EXIT=\$?
+          set -e
+          docker cp test-runner-${env.BUILD_NUMBER}:/app/test-results/junit-docker.xml test-results/junit-docker.xml || true
+          docker rm -f test-runner-${env.BUILD_NUMBER} || true
+          exit \$TEST_EXIT
         """
       }
       post {
@@ -51,6 +57,7 @@ pipeline {
 
     stage('Deploy') {
       steps {
+        sh 'docker rm -f fa23-bse-039-portal || true'
         sh 'docker compose up -d --no-build portal'
         sh 'docker compose ps'
       }
@@ -59,7 +66,6 @@ pipeline {
 
   post {
     always {
-      // Remove any leftover stopped/temporary test containers just in case
       sh 'docker container prune -f || true'
     }
   }
