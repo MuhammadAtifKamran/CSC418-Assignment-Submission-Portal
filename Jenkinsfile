@@ -87,6 +87,43 @@ pipeline {
         sh 'docker compose ps'
       }
     }
+
+    stage('Health Check') {
+      steps {
+        sh '''
+          echo "Waiting for fa23-bse-039-portal to become healthy..."
+          HEALTHY=0
+          i=1
+          while [ "$i" -le 12 ]; do
+            STATUS=$(docker inspect -f '{{.State.Health.Status}}' fa23-bse-039-portal 2>/dev/null || echo "starting")
+            echo "Attempt $i/12 - status: $STATUS"
+            if [ "$STATUS" = "healthy" ]; then
+              HEALTHY=1
+              break
+            fi
+            if [ "$STATUS" = "unhealthy" ]; then
+              echo "Container reported unhealthy!"
+              docker logs --tail 30 fa23-bse-039-portal || true
+              exit 1
+            fi
+            i=$((i + 1))
+            sleep 5
+          done
+
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "Timed out waiting for container to become healthy!"
+            docker logs --tail 30 fa23-bse-039-portal || true
+            exit 1
+          fi
+
+          echo "Verifying HTTP response from deployed portal..."
+          PORTAL_NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' fa23-bse-039-portal | awk '{print $1}')
+          echo "Using Docker network: $PORTAL_NET"
+          docker run --rm --network "$PORTAL_NET" "$IMAGE_NAME:latest" node -e "fetch('http://fa23-bse-039-portal:3000/').then(r => { console.log('HTTP status:', r.status); if (!r.ok) process.exit(1); }).catch(e => { console.error(e.message); process.exit(1); })"
+          docker compose ps
+        '''
+      }
+    }
   }
 
   post {

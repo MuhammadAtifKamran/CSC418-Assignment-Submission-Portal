@@ -12,6 +12,12 @@ services:
       - DATA_DIR=/data
     volumes:
       - fa23-bse-039-portal-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
 
   test:
@@ -26,5 +32,4 @@ services:
 volumes:
   fa23-bse-039-portal-data:
     external: true
-
     
